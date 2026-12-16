@@ -1,0 +1,30 @@
+name: Build Project64
+
+on:
+  push:
+    branches: [ "**" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build Project64.sln
+        run: msbuild Project64.sln /p:Configuration=Release /p:Platform=x64 /m
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Project64-build
+          path: |
+            Bin/Release/
+            Bin/x64/Release/
