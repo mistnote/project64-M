@@ -48,7 +48,11 @@ jobs:
           $v142 = Get-ChildItem (Join-Path $vsPath 'VC\Tools\MSVC') -Directory | Where-Object { $_.Name -like '14.29*' } | Select-Object -First 1
           if (-not $v142) { throw 'MSVC v142 (14.29) toolset was not installed.' }
           $atlHeader = Join-Path $v142.FullName 'atlmfc\include\atlbase.h'
-          if (-not (Test-Path $atlHeader)) { throw "v142 ATL header is missing: $atlHeader" }
+          for ($attempt = 0; $attempt -lt 60 -and -not (Test-Path $atlHeader); $attempt++) {
+            Write-Host "Waiting for v142 ATL installation... ($($attempt + 1)/60)"
+            Start-Sleep -Seconds 10
+          }
+          if (-not (Test-Path $atlHeader)) { throw "v142 ATL header is missing after waiting: $atlHeader" }
           Write-Host "Verified v142 toolset: $($v142.FullName)"
           Write-Host "Verified v142 ATL: $atlHeader"
 
