@@ -42,7 +42,7 @@ jobs:
           if (-not $vsPath) { throw 'Visual Studio 2022 installation was not found.' }
           if (-not (Test-Path $installer)) { throw "Visual Studio Installer was not found: $installer" }
 
-          & $installer modify --installPath "$vsPath" --add Microsoft.VisualStudio.ComponentGroup.VC.Tools.142.x86.x64 --add Microsoft.VisualStudio.Component.VC.14.29.16.11.ATL --quiet --norestart --wait
+          & $installer modify --installPath "$vsPath" --add Microsoft.VisualStudio.ComponentGroup.VC.Tools.142.x86.x64 --add Microsoft.VisualStudio.Component.VC.14.29.16.11.ATL --quiet --norestart
           if ($LASTEXITCODE -ne 0) { throw "Visual Studio Installer failed with exit code $LASTEXITCODE" }
 
           $v142 = Get-ChildItem (Join-Path $vsPath 'VC\Tools\MSVC') -Directory | Where-Object { $_.Name -like '14.29*' } | Select-Object -First 1
