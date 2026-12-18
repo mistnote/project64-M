@@ -1,0 +1,65 @@
+name: Test Build
+
+on:
+  push:
+    branches:
+      - Release
+  pull_request:
+    branches:
+      - Release
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Release ${{ matrix.platform }}
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - Win32
+          - x64
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Add MSBuild to PATH
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Generate build version
+        shell: cmd
+        run: Source\Script\SetGitProperties.cmd
+
+      - name: Build Project64 solution
+        shell: pwsh
+        run: |
+          msbuild Project64.sln
+          /m
+          /p:Configuration=Release
+          /p:Platform=${{ matrix.platform }}
+          /p:DefaultPlatformToolset=v142
+          /p:BuildProjectReferences=true
+          /verbosity:minimal
+
+      - name: Package test build
+        shell: cmd
+        run: |
+          if "${{ matrix.platform }}"=="x64" (
+            Source\Script\package_zip.cmd Project64-M-test-x64.zip x64
+          ) else (
+            Source\Script\package_zip.cmd Project64-M-test-Win32.zip Win32
+          )
+
+      - name: Upload test build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Project64-M-test-${{ matrix.platform }}
+          path: Package/*.zip
+          if-no-files-found: error
+          retention-days: 14
