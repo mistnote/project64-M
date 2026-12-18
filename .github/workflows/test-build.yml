@@ -38,14 +38,7 @@ jobs:
 
       - name: Build Project64 solution
         shell: pwsh
-        run: |
-          msbuild Project64.sln
-          /m
-          /p:Configuration=Release
-          /p:Platform=${{ matrix.platform }}
-          /p:DefaultPlatformToolset=v142
-          /p:BuildProjectReferences=true
-          /verbosity:minimal
+        run: msbuild Project64.sln /m /p:Configuration=Release /p:Platform=${{ matrix.platform }} /p:DefaultPlatformToolset=v142 /p:BuildProjectReferences=true /verbosity:minimal
 
       - name: Package test build
         shell: cmd
