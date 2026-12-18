@@ -35,8 +35,9 @@ jobs:
       - name: Install v142 C++ tools and ATL
         shell: pwsh
         run: |
-          $vswhere = Join-Path \${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-          $installer = Join-Path \${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\setup.exe'
+          $programFilesX86 = [Environment]::GetFolderPath('ProgramFilesX86')
+          $vswhere = (Get-Command vswhere.exe -ErrorAction Stop).Source
+          $installer = Join-Path $programFilesX86 'Microsoft Visual Studio\Installer\setup.exe'
           $vsPath = & $vswhere -latest -products * -property installationPath
           if (-not $vsPath) { throw 'Visual Studio 2022 installation was not found.' }
           if (-not (Test-Path $installer)) { throw "Visual Studio Installer was not found: $installer" }
