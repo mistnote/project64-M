@@ -15,7 +15,7 @@ permissions:
 jobs:
   build:
     name: Release ${{ matrix.platform }}
-    runs-on: windows-2022
+    runs-on: windows-latest
     strategy:
       fail-fast: false
       matrix:
@@ -28,39 +28,26 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          submodules: recursive
 
       - name: Add MSBuild to PATH
         uses: microsoft/setup-msbuild@v2
 
-      - name: Install ATL for v142
-        shell: pwsh
-        run: |
-          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-          $installer = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\setup.exe"
-          $vsPath = & $vswhere -latest -products * -property installationPath
-          if (-not (Test-Path $installer)) { throw "Visual Studio Installer setup.exe was not found: $installer" }
-          if (-not $vsPath) { throw "Visual Studio installation was not found." }
-          & $installer modify --installPath "$vsPath" --add Microsoft.VisualStudio.Component.VC.14.29.16.11.ATL --quiet --norestart --wait
-          if ($LASTEXITCODE -ne 0) { throw "Visual Studio Installer failed with exit code $LASTEXITCODE" }
-          $atlHeader = Get-ChildItem -Path "$vsPath\VC\Tools\MSVC" -Filter atlbase.h -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $atlHeader) { throw "ATL installation completed but atlbase.h is still missing." }
-          Write-Host "ATL header found: $($atlHeader.FullName)"
-
       - name: Generate build version
         shell: cmd
-        run: Source\Script\SetGitProperties.cmd
+        run: Source\\Script\\SetGitProperties.cmd
 
       - name: Build Project64 solution
         shell: pwsh
-        run: msbuild Project64.sln /m /p:Configuration=Release /p:Platform=${{ matrix.platform }} /p:DefaultPlatformToolset=v142 /p:BuildProjectReferences=true /verbosity:minimal
+        run: msbuild Project64.sln /m /verbosity:minimal /p:Configuration=Release /p:Platform=${{ matrix.platform }}
 
       - name: Package test build
         shell: cmd
         run: |
           if "${{ matrix.platform }}"=="x64" (
-            Source\Script\package_zip.cmd Project64-M-test-x64.zip x64
+            Source\\Script\\package_zip.cmd Project64-M-test-x64.zip x64
           ) else (
-            Source\Script\package_zip.cmd Project64-M-test-Win32.zip Win32
+            Source\\Script\\package_zip.cmd Project64-M-test-Win32.zip Win32
           )
 
       - name: Upload test build
