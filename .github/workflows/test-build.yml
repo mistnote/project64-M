@@ -4,27 +4,19 @@ on:
   push:
     branches:
       - Release
-  pull_request:
-    branches:
-      - Release
   workflow_dispatch:
-
-permissions:
-  contents: read
 
 jobs:
   build:
-    name: Release \${{ matrix.platform }}
-    runs-on: windows-2022
+    name: Build ${{ matrix.platform }}
+    runs-on: windows-latest
     strategy:
       fail-fast: false
       matrix:
-        platform:
-          - Win32
-          - x64
+        platform: [Win32, x64]
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
         with:
           submodules: recursive
@@ -32,47 +24,17 @@ jobs:
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 
-      - name: Install v142 C++ tools and ATL
-        shell: pwsh
-        run: |
-          $programFilesX86 = [Environment]::GetFolderPath('ProgramFilesX86')
-          $vswhere = (Get-Command vswhere.exe -ErrorAction Stop).Source
-          $installer = Join-Path $programFilesX86 'Microsoft Visual Studio\Installer\setup.exe'
-          $vsPath = & $vswhere -latest -products * -property installationPath
-          if (-not $vsPath) { throw 'Visual Studio 2022 installation was not found.' }
-          if (-not (Test-Path $installer)) { throw "Visual Studio Installer was not found: $installer" }
-
-          & $installer modify --installPath "$vsPath" --add Microsoft.VisualStudio.ComponentGroup.VC.Tools.142.x86.x64 --add Microsoft.VisualStudio.Component.VC.14.29.16.11.ATL --quiet --norestart
-          if ($LASTEXITCODE -ne 0) { throw "Visual Studio Installer failed with exit code $LASTEXITCODE" }
-
-          $v142 = Get-ChildItem (Join-Path $vsPath 'VC\Tools\MSVC') -Directory | Where-Object { $_.Name -like '14.29*' } | Select-Object -First 1
-          if (-not $v142) { throw 'MSVC v142 (14.29) toolset was not installed.' }
-          $atlHeader = Join-Path $v142.FullName 'atlmfc\include\atlbase.h'
-          for ($attempt = 0; $attempt -lt 60 -and -not (Test-Path $atlHeader); $attempt++) {
-            Write-Host "Waiting for v142 ATL installation... ($($attempt + 1)/60)"
-            Start-Sleep -Seconds 10
-          }
-          if (-not (Test-Path $atlHeader)) { throw "v142 ATL header is missing after waiting: $atlHeader" }
-          Write-Host "Verified v142 toolset: $($v142.FullName)"
-          Write-Host "Verified v142 ATL: $atlHeader"
-
       - name: Build Project64 solution
-        shell: pwsh
-        run: msbuild Project64.sln /m /verbosity:minimal /p:Configuration=Release /p:Platform=\${{ matrix.platform }} /p:DefaultPlatformToolset=v142
+        run: msbuild Project64.sln /m /verbosity:minimal /p:Configuration=Release /p:Platform=${{ matrix.platform }}
 
-      - name: Package test build
+      - name: Package portable build
         shell: cmd
-        run: |
-          if "\${{ matrix.platform }}"=="x64" (
-            Source\Script\package_zip.cmd Project64-M-test-x64.zip x64
-          ) else (
-            Source\Script\package_zip.cmd Project64-M-test-Win32.zip Win32
-          )
+        run: Source\Script\package_zip.cmd Project64-M-${{ github.sha }}-${{ matrix.platform }} ${{ matrix.platform }}
 
-      - name: Upload test build
+      - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Project64-M-test-\${{ matrix.platform }}
+          name: Project64-M-${{ matrix.platform }}
           path: Package/*.zip
           if-no-files-found: error
           retention-days: 14
