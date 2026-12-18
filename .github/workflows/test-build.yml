@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   build:
-    name: Release ${{ matrix.platform }}
+    name: Release \${{ matrix.platform }}
     runs-on: windows-latest
     strategy:
       fail-fast: false
@@ -35,25 +35,25 @@ jobs:
 
       - name: Generate build version
         shell: cmd
-        run: Source\\Script\\SetGitProperties.cmd
+        run: Source\Script\SetGitProperties.cmd
 
       - name: Build Project64 solution
         shell: pwsh
-        run: msbuild Project64.sln /m /verbosity:minimal /p:Configuration=Release /p:Platform=${{ matrix.platform }}
+        run: msbuild Project64.sln /m /verbosity:minimal /p:Configuration=Release /p:Platform=\${{ matrix.platform }}
 
       - name: Package test build
         shell: cmd
         run: |
-          if "${{ matrix.platform }}"=="x64" (
-            Source\\Script\\package_zip.cmd Project64-M-test-x64.zip x64
+          if "\${{ matrix.platform }}"=="x64" (
+            Source\Script\package_zip.cmd Project64-M-test-x64.zip x64
           ) else (
-            Source\\Script\\package_zip.cmd Project64-M-test-Win32.zip Win32
+            Source\Script\package_zip.cmd Project64-M-test-Win32.zip Win32
           )
 
       - name: Upload test build
         uses: actions/upload-artifact@v4
         with:
-          name: Project64-M-test-${{ matrix.platform }}
+          name: Project64-M-test-\${{ matrix.platform }}
           path: Package/*.zip
           if-no-files-found: error
           retention-days: 14
